@@ -1,0 +1,136 @@
+{
+  "name": "eduplatform-edge-server",
+  "version": "1.0.0",
+  "description": "Raspberry Pi Edge Server for offline-first educational platform",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js --inspect",
+    "test": "jest",
+    "lint": "eslint .",
+    "setup": "node scripts/setup.js",
+    "wifi:start": "sudo node -e \"require('./services/wifi-manager').startHotspot()\"",
+    "wifi:stop": "sudo node -e \"require('./services/wifi-manager').stopHotspot()\"",
+    "wifi:status": "node -e \"require('./services/wifi-manager').getStatus().then(s => console.log(JSON.stringify(s, null, 2)))\"",
+    "sync:now": "node -e \"require('./services/sync-service').forceSyncNow().then(r => console.log(r))\"",
+    "sync:status": "node -e \"require('./services/sync-service').getSyncStatus().then(s => console.log(JSON.stringify(s, null, 2)))\"",
+    "db:backup": "node -e \"require('./services/database-service').backup('./backups/manual-' + Date.now() + '.db')\"",
+    "db:stats": "node -e \"require('./services/database-service').getStats().then(s => console.log(JSON.stringify(s, null, 2)))\"",
+    "system:status": "node -e \"require('./services/system-monitor').getMetrics().then?.(m => console.log(JSON.stringify(m, null, 2))) || console.log(JSON.stringify(require('./services/system-monitor').getMetrics(), null, 2))\"",
+    "logs": "tail -f logs/edge.log",
+    "install:deps": "sudo apt-get update && sudo apt-get install -y hostapd dnsmasq sqlite3 nginx",
+    "postinstall": "mkdir -p data logs public/uploads public/materials public/static backups"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "express-rate-limit": "^6.10.0",
+    "sqlite3": "^5.1.6",
+    "sqlite": "^5.0.1",
+    "multer": "^1.4.5",
+    "cors": "^2.8.5",
+    "compression": "^1.7.4",
+    "helmet": "^7.0.0",
+    "dotenv": "^16.3.1",
+    "bcryptjs": "^2.4.3",
+    "jsonwebtoken": "^9.0.2",
+    "axios": "^1.5.0",
+    "node-cron": "^3.0.2",
+    "socket.io": "^4.7.2",
+    "ws": "^8.14.0",
+    "joi": "^17.9.2",
+    "express-validator": "^7.0.1",
+    "winston": "^3.10.0",
+    "winston-daily-rotate-file": "^4.7.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1",
+    "jest": "^29.6.2",
+    "supertest": "^6.3.3",
+    "eslint": "^8.47.0"
+  },
+  "optionalDependencies": {
+    "node-wifi": "^2.0.15",
+    "diskusage": "^1.1.3"
+  },
+  "peerDependencies": {
+    "bcrypt": "^5.1.0"
+  },
+  "engines": {
+    "node": ">=16.0.0",
+    "npm": ">=8.0.0"
+  },
+  "os": [
+    "linux"
+  ],
+  "cpu": [
+    "arm",
+    "arm64",
+    "x64"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eduplatform/edge-server"
+  },
+  "bugs": {
+    "url": "https://github.com/eduplatform/edge-server/issues"
+  },
+  "homepage": "https://github.com/eduplatform/edge-server#readme",
+  "author": {
+    "name": "EduPlatform Team",
+    "email": "dev@eduplatform.org"
+  },
+  "contributors": [
+    {
+      "name": "DevTeam",
+      "email": "dev@eduplatform.org"
+    }
+  ],
+  "license": "MIT",
+  "keywords": [
+    "education",
+    "offline-first",
+    "raspberry-pi",
+    "edge-server",
+    "school",
+    "wifi-hotspot",
+    "content-cache",
+    "sync",
+    "sqlite",
+    "nodejs"
+  ],
+  "config": {
+    "unsafe-perm": true
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/__tests__/**/*.js",
+      "**/?(*.)+(spec|test).js"
+    ],
+    "collectCoverage": true,
+    "coverageDirectory": "coverage",
+    "coverageReporters": [
+      "text",
+      "lcov",
+      "html"
+    ]
+  },
+  "nodemonConfig": {
+    "watch": [
+      "server.js",
+      "routes/",
+      "services/",
+      ".env"
+    ],
+    "ext": "js,json",
+    "ignore": [
+      "node_modules/",
+      "data/",
+      "logs/",
+      "public/",
+      "backups/"
+    ],
+    "env": {
+      "NODE_ENV": "development"
+    }
+  }

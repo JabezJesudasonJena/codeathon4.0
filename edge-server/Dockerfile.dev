@@ -1,0 +1,58 @@
+# Educational Platform Edge Server - Development Dockerfile
+# This Dockerfile is used for development and testing the edge server
+
+FROM node:18-alpine
+
+# Install system dependencies
+RUN apk add --no-cache \
+    sqlite \
+    curl \
+    bash \
+    git \
+    python3 \
+    make \
+    g++
+
+# Create app directory
+WORKDIR /app
+
+# Create non-root user
+RUN adduser -D -s /bin/bash eduplatform
+
+# Copy package files
+COPY package*.json ./
+
+# Install Node.js dependencies
+RUN npm install
+
+# Copy application code
+COPY . .
+
+# Create necessary directories
+RUN mkdir -p data logs public/uploads public/materials public/static backups
+
+# Set permissions
+RUN chown -R eduplatform:eduplatform /app
+
+# Switch to non-root user
+USER eduplatform
+
+# Environment variables
+ENV NODE_ENV=development
+ENV PORT=3001
+ENV DB_PATH=/app/data/edge.db
+ENV SKIP_WIFI_SETUP=true
+ENV LOG_LEVEL=debug
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+  CMD curl -f http://localhost:3001/health || exit 1
+
+# Expose port
+EXPOSE 3001
+
+# Volume for persistent data
+VOLUME ["/app/data", "/app/logs", "/app/public"]
+
+# Start command
+CMD ["npm", "run", "dev"]

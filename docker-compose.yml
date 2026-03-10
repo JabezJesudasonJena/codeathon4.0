@@ -1,0 +1,203 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database for Backend
+  postgres:
+    image: postgres:15-alpine
+    container_name: eduplatform-postgres
+    environment:
+      POSTGRES_DB: eduplatform
+      POSTGRES_USER: eduplatform
+      POSTGRES_PASSWORD: secure_password_123
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/database/init.sql:/docker-entrypoint-initdb.d/init.sql
+    ports:
+      - "5432:5432"
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+
+  # Backend API Server
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: eduplatform-backend
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATABASE_URL: postgresql://eduplatform:secure_password_123@postgres:5432/eduplatform
+      JWT_SECRET: your-super-secret-jwt-key-change-this-in-production
+      UPLOAD_PATH: /app/uploads
+      MAX_FILE_SIZE: 10485760
+      CORS_ORIGIN: http://localhost:3001,http://teacher-dashboard:3001
+    volumes:
+      - backend_uploads:/app/uploads
+      - backend_logs:/app/logs
+    ports:
+      - "3000:3000"
+    depends_on:
+      - postgres
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Teacher Dashboard (React.js)
+  teacher-dashboard:
+    build:
+      context: ./teacher-dashboard
+      dockerfile: Dockerfile
+    container_name: eduplatform-teacher-dashboard
+    environment:
+      REACT_APP_API_BASE_URL: http://localhost:3000/api
+      REACT_APP_WEBSOCKET_URL: ws://localhost:3000
+      NODE_ENV: production
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+
+  # Redis for Session Storage and Caching
+  redis:
+    image: redis:7-alpine
+    container_name: eduplatform-redis
+    command: redis-server --appendonly yes --requirepass redis_secure_password
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+
+  # Nginx Reverse Proxy and Load Balancer
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: eduplatform-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/ssl:/etc/nginx/ssl
+      - backend_uploads:/var/www/uploads
+    depends_on:
+      - backend
+      - teacher-dashboard
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+
+  # Monitoring with Prometheus (Optional)
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: eduplatform-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--storage.tsdb.retention.time=200h'
+      - '--web.enable-lifecycle'
+    volumes:
+      - ./monitoring/prometheus:/etc/prometheus
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # Grafana for Analytics Dashboard (Optional)
+  grafana:
+    image: grafana/grafana:latest
+    container_name: eduplatform-grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=grafana_admin_123
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+    ports:
+      - "3002:3000"
+    depends_on:
+      - prometheus
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+    profiles:
+      - monitoring
+
+  # Edge Server Simulator (for development)
+  edge-simulator:
+    build:
+      context: ./edge-server
+      dockerfile: Dockerfile.dev
+    container_name: eduplatform-edge-simulator
+    environment:
+      NODE_ENV: development
+      PORT: 3001
+      DB_PATH: /app/data/edge.db
+      CLOUD_API_URL: http://backend:3000/api
+      EDGE_ID: edge-001
+      EDGE_SECRET: edge-secret-123
+      WIFI_SSID: EduPlatform-Dev
+      WIFI_PASSWORD: education2024
+    volumes:
+      - edge_data:/app/data
+      - edge_materials:/app/public/materials
+    ports:
+      - "3003:3001"
+    depends_on:
+      - backend
+    networks:
+      - eduplatform-network
+    restart: unless-stopped
+    profiles:
+      - development
+
+volumes:
+  postgres_data:
+    driver: local
+  backend_uploads:
+    driver: local
+  backend_logs:
+    driver: local
+  redis_data:
+    driver: local
+  prometheus_data:
+    driver: local
+  grafana_data:
+    driver: local
+  edge_data:
+    driver: local
+  edge_materials:
+    driver: local
+
+networks:
+  eduplatform-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+# Health check script
+x-healthcheck-defaults: &healthcheck-defaults
+  interval: 30s
+  timeout: 10s
+  retries: 3
+  start_period: 40s

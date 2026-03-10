@@ -1,0 +1,92 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+package-lock.json
+yarn.lock
+
+# Environment variables
+.env
+.env.local
+.env.development
+.env.production
+
+# Data and databases
+data/
+*.db
+*.sql
+*.sqlite
+*.sqlite3
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Uploads and materials
+public/uploads/
+public/materials/
+public/static/
+
+# Backups
+backups/
+*.tar.gz
+*.zip
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+*.temp
+
+# Process IDs
+*.pid
+.server.pid
+
+# Cache
+.npm
+.cache/
+*.cache
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Desktop.ini
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# System configuration backups
+*.conf.backup
+*.conf.orig
+
+# SSL certificates
+*.pem
+*.key
+*.crt
+*.cert
+
+# Docker
+docker-compose.override.yml
+.dockerignore
+
+# Network dumps
+*.pcap
+*.cap
+
+# Local development
+.local/
+dev-data/
+test-data/
